@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, WARN_BIT_LOW_PELLETS
 from .coordinator import GmgDataUpdateCoordinator
 
 
@@ -21,6 +21,7 @@ async def async_setup_entry(
         GmgProbeConnectedBinarySensor(coordinator, 1),
         GmgProbeConnectedBinarySensor(coordinator, 2),
         GmgWarningBinarySensor(coordinator),
+        GmgLowPelletBinarySensor(coordinator),
     ]
     async_add_entities(entities)
 
@@ -77,3 +78,19 @@ class GmgWarningBinarySensor(GmgBaseBinarySensor):
     @property
     def is_on(self) -> bool:
         return self._state.get("warnState", 0) != 0
+
+
+class GmgLowPelletBinarySensor(GmgBaseBinarySensor):
+    """Binary sensor indicating whether the grill reports low pellets."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_name = "Low Pellets"
+    _attr_icon = "mdi:fire-off"
+
+    def __init__(self, coordinator: GmgDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{self._serial}_low_pellets"
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._state.get("warnState", 0) & WARN_BIT_LOW_PELLETS)

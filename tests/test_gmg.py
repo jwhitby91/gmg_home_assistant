@@ -453,7 +453,7 @@ class TestGmgEntities(unittest.TestCase):
             on=1,
             fire_state=3,
             fire_pct=60,
-            warn_state=5,
+            warn_state=0x80,
         )
         coord = self._make_coordinator(pkt)
 
@@ -499,16 +499,59 @@ class TestGmgEntities(unittest.TestCase):
         self.assertEqual(fire_state.native_value, "Running")
         self.assertEqual(fire_pct.native_value, 60)
         self.assertEqual(warn_state.native_value, "Low Pellets")
+        self.assertEqual(warn_state.extra_state_attributes["raw_value"], 0x80)
+        self.assertTrue(warn_state.extra_state_attributes["low_pellets"])
+        self.assertEqual(warn_state.extra_state_attributes["warnings"], ["Low Pellets"])
         self.assertEqual(p1_temp.native_value, 62)
         self.assertIsNone(p2_temp.native_value)
 
         p1_conn = self.binary_sensor.GmgProbeConnectedBinarySensor(coord, 1)
         p2_conn = self.binary_sensor.GmgProbeConnectedBinarySensor(coord, 2)
         warn_bin = self.binary_sensor.GmgWarningBinarySensor(coord)
+        low_pellet_bin = self.binary_sensor.GmgLowPelletBinarySensor(coord)
 
         self.assertTrue(p1_conn.is_on)
         self.assertFalse(p2_conn.is_on)
         self.assertTrue(warn_bin.is_on)
+        self.assertTrue(low_pellet_bin.is_on)
+
+    def test_warn_state_bitmask_decoding(self):
+        cases = [
+            (0x00, "None", [], False, False),
+            (0x01, "Fan Overloaded", ["Fan Overloaded"], True, False),
+            (0x02, "Auger Overloaded", ["Auger Overloaded"], True, False),
+            (0x04, "Ignitor Overloaded", ["Ignitor Overloaded"], True, False),
+            (0x08, "Low Voltage", ["Low Voltage"], True, False),
+            (0x10, "Fan Disconnected", ["Fan Disconnected"], True, False),
+            (0x20, "Auger Disconnected", ["Auger Disconnected"], True, False),
+            (0x40, "Ignitor Disconnected", ["Ignitor Disconnected"], True, False),
+            (0x80, "Low Pellets", ["Low Pellets"], True, True),
+            (
+                0x81,
+                "Fan Overloaded, Low Pellets",
+                ["Fan Overloaded", "Low Pellets"],
+                True,
+                True,
+            ),
+        ]
+        for raw, expected_value, expected_list, expect_warn, expect_low_pellets in cases:
+            with self.subTest(warn_state=hex(raw)):
+                coord = self._make_coordinator(_make_status_packet(warn_state=raw))
+                warn_sensor = self.sensor.GmgWarnStateSensor(coord)
+                warn_bin = self.binary_sensor.GmgWarningBinarySensor(coord)
+                low_pellet_bin = self.binary_sensor.GmgLowPelletBinarySensor(coord)
+
+                self.assertEqual(warn_sensor.native_value, expected_value)
+                self.assertEqual(
+                    warn_sensor.extra_state_attributes,
+                    {
+                        "raw_value": raw,
+                        "warnings": expected_list,
+                        "low_pellets": expect_low_pellets,
+                    },
+                )
+                self.assertEqual(warn_bin.is_on, expect_warn)
+                self.assertEqual(low_pellet_bin.is_on, expect_low_pellets)
 
     def test_climate_commands_and_validation_errors(self):
         HomeAssistantError = self.ha_exc.HomeAssistantError
