@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.5] - 2026-12-19
+
+### Fixed
+- **Warning bitmask decoding**: Decode GMG byte-24 `warnState` using the 8-bit wire bitmask (`0x01`–`0x80`, where `0x80` / `128` is `Low Pellets`) instead of sequential integers, and join multiple active warnings in `GmgWarnStateSensor`.
+
+### Added
+- **Low Pellets binary sensor**: Added `GmgLowPelletBinarySensor` (`<SERIAL> Low Pellets`, `problem` device class, icon `mdi:fire-off`) and exposed `warnings` and `low_pellets` extra state attributes on `GmgWarnStateSensor`.
+
+### Tests
+- Updated warning sensor tests for `0x80` and added `test_warn_state_bitmask_decoding` covering all 8 warning flags and combined bitmasks.
+
 ## [1.3.4] - 2026-11-27
 
 ### Fixed
