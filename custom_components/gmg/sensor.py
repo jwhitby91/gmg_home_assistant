@@ -12,7 +12,12 @@ from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, FIRE_STATES, WARN_STATES
+from .const import (
+    DOMAIN,
+    FIRE_STATES,
+    WARN_BIT_LOW_PELLETS,
+    decode_warn_state,
+)
 from .coordinator import GmgDataUpdateCoordinator
 
 
@@ -104,11 +109,18 @@ class GmgWarnStateSensor(GmgBaseSensor):
         val = self._state.get("warnState")
         if val is None:
             return None
-        return WARN_STATES.get(val, f"Warning ({val})")
+        if val == 0:
+            return "None"
+        return ", ".join(decode_warn_state(val))
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"raw_value": self._state.get("warnState")}
+        val = self._state.get("warnState")
+        return {
+            "raw_value": val,
+            "warnings": decode_warn_state(val) if val is not None else [],
+            "low_pellets": bool(val & WARN_BIT_LOW_PELLETS) if val is not None else False,
+        }
 
 
 class GmgProbeTemperatureSensor(GmgBaseSensor):

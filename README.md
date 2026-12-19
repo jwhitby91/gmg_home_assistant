@@ -80,7 +80,7 @@ All entities are grouped under a single device identified by the grill's serial 
 | :--- | :--- | :--- |
 | `<SERIAL> Fire State` | Current fire controller state | `Off` (`0`), `Default` (`1`), `Startup` (`2`), `Running` (`3`), `Cool Down` (`4`), `Fail` (`5`) |
 | `<SERIAL> Fire Percentage` | Auger / fan duty percentage | `%` (`measurement`) |
-| `<SERIAL> Warning State` | Active grill warning text | `None` (`0`), `Fan Overloaded` (`1`), `Auger Overloaded` (`2`), `Ignitor Overloaded` (`3`), `Low Voltage` (`4`), `Low Pellets` (`5`) |
+| `<SERIAL> Warning State` | Active grill warning text (bitmask) | `None` (`0x00`), `Fan Overloaded` (`0x01`), `Auger Overloaded` (`0x02`), `Ignitor Overloaded` (`0x04`), `Low Voltage` (`0x08`), `Fan Disconnected` (`0x10`), `Auger Disconnected` (`0x20`), `Ignitor Disconnected` (`0x40`), `Low Pellets` (`0x80` / `128`) |
 | `<SERIAL> Probe 1 Temperature` | Probe 1 current temperature | `°F` (`unknown`/`None` when unplugged) |
 | `<SERIAL> Probe 2 Temperature` | Probe 2 current temperature | `°F` (`unknown`/`None` when unplugged) |
 
@@ -90,6 +90,7 @@ All entities are grouped under a single device identified by the grill's serial 
 | `<SERIAL> Probe 1 Connected` | `plug` | `on` when Probe 1 reading `<= 257 °F` |
 | `<SERIAL> Probe 2 Connected` | `plug` | `on` when Probe 2 reading `<= 257 °F` |
 | `<SERIAL> Warning` | `problem` | `on` when `warnState != 0` |
+| `<SERIAL> Low Pellets` | `problem` | `on` when `warnState & 0x80 != 0` |
 
 ---
 
